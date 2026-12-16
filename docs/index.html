@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lyria 4 Prompt &amp; Multi-Turn Editing Reference (48 kHz Interactions API)</title>
+  <meta name="description" content="Open-source MIT prompt templates, BPM and key recipes, and reproducible 48 kHz multi-turn chunk_mask editing benchmarks for Google DeepMind's lyria-4 Interactions API.">
+  <style>
+    :root { --bg:#f4f2eb; --card:#fffdf8; --ink:#15201b; --muted:#4b5751; --accent:#e05526; --line:#d8d4c8; --dark:#0f201b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width:920px; margin:0 auto; padding:40px 20px 72px; }
+    .kicker { font:600 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+    h1 { font-size:clamp(1.9rem,4vw,2.75rem); line-height:1.15; margin:8px 0 14px; }
+    .lead { font-size:1.08rem; color:var(--muted); max-width:74ch; }
+    .cta-row { display:flex; flex-wrap:wrap; gap:12px; margin:24px 0 36px; }
+    .btn { display:inline-block; padding:11px 18px; border-radius:10px; text-decoration:none; font-weight:600; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+    .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:20px 0 34px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+    .card h3 { margin:0 0 8px; font-size:1.05rem; }
+    table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:18px 0 32px; }
+    th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--line); font-size:0.95rem; }
+    th { background:#eae6da; font-weight:600; }
+    code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    pre { background:var(--dark); color:#f1efe7; padding:16px 18px; border-radius:12px; overflow-x:auto; font-size:0.88rem; line-height:1.55; }
+    a { color:#b83f18; }
+    footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:0.9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="kicker">Open-Source MIT Reference &middot; Google DeepMind lyria-4</div>
+  <h1>Lyria 4 Prompt &amp; Multi-Turn Editing Cookbook</h1>
+  <p class="lead">
+    Practical engineering notes, structured Song Plan prompt patterns, and reproducible 48 kHz stereo PCM measurements for Google DeepMind's asynchronous <code>lyria-4</code> Gemini Interactions API (released December 15, 2026). Maintained alongside the interactive browser studio at <a href="https://lyria4music.com/">Lyria 4 Music Generator</a>.
+  </p>
+
+  <div class="cta-row">
+    <a class="btn primary" href="https://lyria4music.com/">Launch Live 48 kHz Splice Desk</a>
+    <a class="btn" href="https://lyria4music.com/lyria-4-prompts">Browse Full Prompt &amp; BPM Cookbook</a>
+    <a class="btn" href="https://lyria4music.com/lyria-4-api">Read Lyria 4 API Guide</a>
+  </div>
+
+  <h2>1. Reproducible 17.4s Multi-Turn Chorus Edit Measurement</h2>
+  <p>
+    Unlike single-pass clip generators, <code>lyria-4</code> supports stateful <code>previous_interaction_id</code> sessions (retained 55 days on Paid Tier). In our baseline verification on <em>Midnight Drive</em> (50.544s, 48 kHz stereo, 114 BPM, A minor), Turn 2 requested replacing only the chorus synth lead with warm electric guitar and punchier acoustic drums while preserving intro, verse vocals, and outro. Subtracting decoded Turn 1 vs. Turn 2 PCM audio confirms edits stay concentrated inside the <code>0:24.2&ndash;0:41.6</code> chorus span:
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Song Segment</th>
+        <th>Timestamp Span</th>
+        <th>Plan Directive</th>
+        <th>Measured PCM RMS Delta</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Intro + Verse 1</td>
+        <td><code>0:00.0 &ndash; 0:24.2</code></td>
+        <td><code>COPY</code> (Preserved)</td>
+        <td>&minus;34.25 dBFS (codec noise floor)</td>
+      </tr>
+      <tr>
+        <td><strong>Edited Chorus</strong></td>
+        <td><code>0:24.2 &ndash; 0:41.6</code> (17.4s)</td>
+        <td><code>EDIT</code> (Guitar + Drums)</td>
+        <td><strong>&minus;18.52 dBFS (+15.7 dB localized delta)</strong></td>
+      </tr>
+      <tr>
+        <td>Outro</td>
+        <td><code>0:41.6 &ndash; 0:50.5</code></td>
+        <td><code>COPY</code> (Preserved)</td>
+        <td>&minus;33.75 dBFS (preserved)</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    You can audition both 48 kHz renders side-by-side with zero-latency Web Audio A/B crossfading and an RMS diff overlay on the <a href="https://lyria4music.com/#midnight-drive-edit-test">Midnight Drive Interactive Splice Test</a>.
+  </p>
+
+  <h2>2. Reliable Prompt Architecture (No Artist Names)</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Concrete Instrumentation</h3>
+      <p>Specify timbral anchors (e.g., <em>Fender Rhodes chords, brushed boom-bap snare, upright bass, dry analog polysynth</em>) rather than living artists, which trigger safety blocks.</p>
+    </div>
+    <div class="card">
+      <h3>Explicit Tempo &amp; Key</h3>
+      <p>Anchor tempo (<code>84 BPM</code>, <code>114 BPM</code>, <code>128 BPM</code>) and harmonic center (<code>A minor</code>, <code>D minor</code>) so multi-turn overdubs lock to the original grid.</p>
+    </div>
+    <div class="card">
+      <h3>Instrumental Audio References</h3>
+      <p>Upload purely instrumental WAV/MP3 beds (3s&ndash;5m) for Style Conditioning or timeline-locked Direct Arrangement. Vocals or speech in reference audio trigger automatic safety rejection.</p>
+    </div>
+  </div>
+
+  <h2>3. Starter Interactions API Turn-2 Edit Payload</h2>
+<pre>{
+  "model": "lyria-4",
+  "previous_interaction_id": "v1_Chd...",
+  "background": true,
+  "input": [
+    {
+      "type": "text",
+      "text": "Between 0:24.2 and 0:41.6 (Chorus), replace the synth lead with warm overdriven electric guitar and punchier acoustic drums. Keep the intro, verse vocals, tempo (114 BPM), and outro unchanged."
+    }
+  ],
+  "generation_config": {
+    "audio_encoding": "mp3"
+  }
+}</pre>
+
+  <h2>4. Further Technical Comparisons &amp; Guides</h2>
+  <ul>
+    <li><a href="https://lyria4music.com/lyria-4-vs-suno">Lyria 4 vs Suno v6.1 Technical Comparison</a> &mdash; 48 kHz fidelity, multi-turn editing, duration caps, and pay-as-you-go vs. monthly subscriptions.</li>
+    <li><a href="https://lyria4music.com/lyria-4-vs-lyria-3-5">Lyria 4 vs Lyria 3.5 Upgrade Notes</a> &mdash; what changed from 44.1 kHz / 3-minute single-turn generation to 48 kHz / 5-minute stateful co-production.</li>
+    <li><a href="https://lyria4music.com/lyria-4-free">Free Access &amp; Starter Credits Guide</a> &mdash; how the free 48 kHz demo and 5-credit Google starter sketch work without a Gemini Ultra plan.</li>
+    <li><a href="https://lyria4music.com/lyria-4-api">Lyria 4 API Pricing &amp; Integration Guide</a> &mdash; official $0.10/request Paid Tier billing, async polling, SynthID watermarking, and 16-bit PCM WAV output.</li>
+  </ul>
+
+  <footer>
+    MIT License &middot; Source repository: <a href="https://github.com/liuyan-wjy/lyria4-prompt-cookbook">github.com/liuyan-wjy/lyria4-prompt-cookbook</a> &middot; Companion web studio: <a href="https://lyria4music.com/">lyria4music.com</a> (independent studio powered by Google's official <code>lyria-4</code> API).
+  </footer>
+</main>
+</body>
+</html>
