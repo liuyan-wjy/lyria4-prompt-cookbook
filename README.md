@@ -1,6 +1,6 @@
 # Lyria 4 Prompt Cookbook & Multi-Turn Interactions Reference
 
-A practical open-source reference of tested prompt structures, `[Verse]`/`[Chorus]` section tags, BPM/key formatting, and `v1beta/interactions` multi-turn editing patterns for Google DeepMind's official **`lyria-4`** music generation model (released December 15, 2026).
+A practical open-source reference of tested prompt structures, `[Verse]`/`[Chorus]` section tags, BPM/key formatting, and `v1beta/interactions` multi-turn editing patterns for Google DeepMind's official **`lyria-4`** music generation model (Gemini API, Paid Tier only).
 
 > Want to audition real 48 kHz Turn 1 → Turn 2 `chunk_mask` splices or generate songs in your browser without setting up Google Cloud billing or async polling workers? Try **[Lyria 4 Music Studio](https://lyria4music.com/)** (includes 5 free starter credits for new Google logins and pay-as-you-go credit packs on [Pricing](https://lyria4music.com/pricing)).
 
@@ -8,7 +8,7 @@ A practical open-source reference of tested prompt structures, `[Verse]`/`[Choru
 
 ## 1. Official `v1beta/interactions` REST Quickstart
 
-Every `lyria-4` request requires the `Api-Revision: 2026-05-20` header and `"background": true` on a Paid Tier Google AI Studio project ($0.10 flat per completed generation or edit turn; safety-blocked turns are not billed):
+`lyria-4` is available on the Paid Tier only and is served on `v1beta`. Google's REST examples send the `Api-Revision: 2026-05-20` header. Pricing is $0.10 per request, including each edit turn; blocked requests are not billed ([official music generation docs](https://aistudio.google.com/docs/music-generation), [pricing](https://aistudio.google.com/docs/pricing)):
 
 ```bash
 curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
@@ -17,22 +17,20 @@ curl -X POST "https://generativelanguage.googleapis.com/v1beta/interactions" \
   -H "x-goog-api-key: $GEMINI_API_KEY" \
   -d '{
     "model": "lyria-4",
-    "background": true,
     "input": "Warm indie electronic anthem at 114 BPM in A minor with analog polysynth arpeggios, Fender Rhodes chords, punchy live drums, and expressive female vocals.",
     "response_format": { "type": "audio", "mime_type": "audio/wav" }
   }'
 ```
 
-Poll `GET /v1beta/interactions/{id}` until `status === "completed"`. Extract the Song Plan markdown (`chunk_mask` spans on follow-up turns) and base64-encoded 48 kHz MP3 or 16-bit PCM WAV from the `model_output` step.
+Read the base64 audio from the `model_output` step in `steps[]` (default: 48 kHz stereo 192 kbps MP3; with the `response_format` above: 48 kHz stereo 16-bit PCM WAV). The server also keeps a labeled song plan that carries across edit turns.
 
 ### Multi-Turn Localized Editing (`previous_interaction_id`)
 
-Google retains interaction IDs for **55 days** on Paid Tier. To edit a single section without regenerating the rest of the track, pass `previous_interaction_id` plus a targeted producer directive:
+Stored `lyria-4` interactions (`store` defaults to `true`) follow the standard Paid Tier **55-day** retention window. If Turn 1 used audio uploaded through the Files API, follow-up turns fail once that file expires (48 hours). To edit a single section without regenerating the rest of the track, pass `previous_interaction_id` plus a targeted producer directive:
 
 ```json
 {
   "model": "lyria-4",
-  "background": true,
   "previous_interaction_id": "<turn_1_interaction_id>",
   "input": "Keep the intro, verse, vocal performance, and outro identical, but replace the synth lead during the chorus (0:24-0:41) with an expressive overdrive electric guitar solo."
 }
@@ -84,7 +82,7 @@ Intimate acoustic indie folk track at 94 BPM in G major. Close-mic fingerpicked 
 ## 4. Safety Filter Checklist (`prohibited_content`)
 
 - **Never name copyrighted artists or bands** — describe production eras, synth families, and vocal timbres instead.
-- **Instrumental-only reference audio** — raw WAV/MP3 uploads (3s–5m) must contain zero human singing, speech, or humming.
+- **Instrumental-only reference audio** — one WAV or MP3 per call, 3 s to ~5 min (307 s), with no singing, speech, or humming; otherwise the request fails with HTTP 400 `prohibited_content`.
 - **Provenance** — all `lyria-4` outputs embed Google SynthID audio watermarks and C2PA metadata.
 
 ---
