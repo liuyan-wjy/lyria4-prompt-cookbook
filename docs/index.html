@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lyria 4 Prompt &amp; Multi-Turn Editing Reference (48 kHz Interactions API)</title>
-  <meta name="description" content="Open-source MIT prompt templates, BPM and key recipes, and reproducible 48 kHz multi-turn chunk_mask editing benchmarks for Google DeepMind's lyria-4 Interactions API.">
+  <meta name="description" content="Open-source MIT prompt templates, BPM and key recipes, and a reproducible 48 kHz multi-turn chorus-edit measurement for Google DeepMind's lyria-4 model in the Gemini Interactions API.">
+  <link rel="canonical" href="https://liuyan-wjy.github.io/lyria4-prompt-cookbook/">
   <style>
     :root { --bg:#f4f2eb; --card:#fffdf8; --ink:#15201b; --muted:#4b5751; --accent:#e05526; --line:#d8d4c8; --dark:#0f201b; }
     * { box-sizing:border-box; }
@@ -19,6 +20,9 @@
     .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:20px 0 34px; }
     .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
     .card h3 { margin:0 0 8px; font-size:1.05rem; }
+    .table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:18px 0 32px; }
+    .table-wrap table { margin:0; min-width:560px; }
+    .btn { min-height:44px; }
     table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:18px 0 32px; }
     th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--line); font-size:0.95rem; }
     th { background:#eae6da; font-weight:600; }
@@ -33,7 +37,7 @@
   <div class="kicker">Open-Source MIT Reference &middot; Google DeepMind lyria-4</div>
   <h1>Lyria 4 Prompt &amp; Multi-Turn Editing Cookbook</h1>
   <p class="lead">
-    Practical engineering notes, structured Song Plan prompt patterns, and reproducible 48 kHz stereo PCM measurements for Google DeepMind's asynchronous <code>lyria-4</code> Gemini Interactions API (released December 15, 2026). Maintained alongside the interactive browser studio at <a href="https://lyria4music.com/">Lyria 4 Music Generator</a>.
+    Practical engineering notes, structured Song Plan prompt patterns, and reproducible 48 kHz stereo PCM measurements for Google DeepMind's <code>lyria-4</code> model in the Gemini Interactions API (Paid Tier only; see the <a href="https://aistudio.google.com/docs/music-generation">official music generation docs</a>). Maintained alongside the interactive browser studio at <a href="https://lyria4music.com/">Lyria 4 Music Generator</a>.
   </p>
 
   <div class="cta-row">
@@ -47,6 +51,7 @@
     Unlike single-pass clip generators, <code>lyria-4</code> supports stateful <code>previous_interaction_id</code> sessions (retained 55 days on Paid Tier). In our baseline verification on <em>Midnight Drive</em> (50.544s, 48 kHz stereo, 114 BPM, A minor), Turn 2 requested replacing only the chorus synth lead with warm electric guitar and punchier acoustic drums while preserving intro, verse vocals, and outro. Subtracting decoded Turn 1 vs. Turn 2 PCM audio confirms edits stay concentrated inside the <code>0:24.2&ndash;0:41.6</code> chorus span:
   </p>
 
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -77,6 +82,7 @@
       </tr>
     </tbody>
   </table>
+  </div>
   <p>
     You can audition both 48 kHz renders side-by-side with zero-latency Web Audio A/B crossfading and an RMS diff overlay on the <a href="https://lyria4music.com/#midnight-drive-edit-test">Midnight Drive Interactive Splice Test</a>.
   </p>
@@ -93,7 +99,7 @@
     </div>
     <div class="card">
       <h3>Instrumental Audio References</h3>
-      <p>Upload purely instrumental WAV/MP3 beds (3s&ndash;5m) for Style Conditioning or timeline-locked Direct Arrangement. Vocals or speech in reference audio trigger automatic safety rejection.</p>
+      <p>Upload purely instrumental WAV/MP3 beds (3s&ndash;307s) for Style Conditioning or timeline-locked Direct Arrangement. Vocals or speech in reference audio trigger automatic safety rejection.</p>
     </div>
   </div>
 
@@ -101,24 +107,21 @@
 <pre>{
   "model": "lyria-4",
   "previous_interaction_id": "v1_Chd...",
-  "background": true,
   "input": [
     {
       "type": "text",
       "text": "Between 0:24.2 and 0:41.6 (Chorus), replace the synth lead with warm overdriven electric guitar and punchier acoustic drums. Keep the intro, verse vocals, tempo (114 BPM), and outro unchanged."
     }
-  ],
-  "generation_config": {
-    "audio_encoding": "mp3"
-  }
+  ]
 }</pre>
+  <p>The request returns synchronously with the edited track as base64 audio in a <code>model_output</code> step (48 kHz stereo MP3 by default; request 16-bit PCM WAV via <code>response_format</code>). Each edit turn is billed as a separate $0.10 request; see the <a href="https://aistudio.google.com/docs/pricing">official pricing page</a>.</p>
 
   <h2>4. Further Technical Comparisons &amp; Guides</h2>
   <ul>
     <li><a href="https://lyria4music.com/lyria-4-vs-suno">Lyria 4 vs Suno v6.1 Technical Comparison</a> &mdash; 48 kHz fidelity, multi-turn editing, duration caps, and pay-as-you-go vs. monthly subscriptions.</li>
     <li><a href="https://lyria4music.com/lyria-4-vs-lyria-3-5">Lyria 4 vs Lyria 3.5 Upgrade Notes</a> &mdash; what changed from 44.1 kHz / 3-minute single-turn generation to 48 kHz / 5-minute stateful co-production.</li>
     <li><a href="https://lyria4music.com/lyria-4-free">Free Access &amp; Starter Credits Guide</a> &mdash; how the free 48 kHz demo and 5-credit Google starter sketch work without a Gemini Ultra plan.</li>
-    <li><a href="https://lyria4music.com/lyria-4-api">Lyria 4 API Pricing &amp; Integration Guide</a> &mdash; official $0.10/request Paid Tier billing, async polling, SynthID watermarking, and 16-bit PCM WAV output.</li>
+    <li><a href="https://lyria4music.com/lyria-4-api">Lyria 4 API Pricing &amp; Integration Guide</a> &mdash; official $0.10/request Paid Tier billing (each edit turn counts), synchronous responses, SynthID watermarking, and 16-bit PCM WAV output.</li>
   </ul>
 
   <footer>
